@@ -29,7 +29,7 @@ class DateWidgetType : CustomWidgetType {
     override val minSpanX = 2
     override val minSpanY = 1
 
-    override fun createContentView(context: Context): View =
+    override fun createContentView(context: Context, host: View): View =
         TextClock(context).apply {
             format12Hour = DATE_FORMAT
             format24Hour = DATE_FORMAT

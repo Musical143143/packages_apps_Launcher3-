@@ -45,6 +45,7 @@ import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
 import com.android.launcher3.widget.custom.builtin.ClockWidgetType;
 import com.android.launcher3.widget.custom.builtin.CustomWidgetType;
 import com.android.launcher3.widget.custom.builtin.DateWidgetType;
+import com.android.launcher3.widget.custom.builtin.NoteWidgetType;
 import com.android.systemui.plugins.CustomWidgetPlugin;
 import com.android.systemui.plugins.PluginListener;
 
@@ -76,7 +77,8 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
      */
     private static final List<CustomWidgetType> BUILT_IN_TYPES = List.of(
             new ClockWidgetType(),
-            new DateWidgetType());
+            new DateWidgetType(),
+            new NoteWidgetType());
 
     private final Context mContext;
     private final HashMap<ComponentName, CustomWidgetPlugin> mPlugins;
@@ -154,7 +156,7 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
         CustomAppWidgetProviderInfo info = (CustomAppWidgetProviderInfo) view.getAppWidgetInfo();
         CustomWidgetType builtIn = mBuiltIns.get(info.provider);
         if (builtIn != null) {
-            view.addView(builtIn.createContentView(mContext), new FrameLayout.LayoutParams(
+            view.addView(builtIn.createContentView(mContext, view), new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             return;
         }

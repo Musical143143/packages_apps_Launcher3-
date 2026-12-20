@@ -37,6 +37,9 @@ interface CustomWidgetType {
     val minSpanX: Int
     val minSpanY: Int
 
-    /** Creates the widget content. Called on the main thread. */
-    fun createContentView(context: Context): View
+    /**
+     * Creates the widget content. Called on the main thread, before the host view has its item
+     * tag, so content that depends on the placed item must read [host]'s tag when it attaches.
+     */
+    fun createContentView(context: Context, host: View): View
 }
