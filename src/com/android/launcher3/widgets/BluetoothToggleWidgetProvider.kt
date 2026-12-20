@@ -17,6 +17,8 @@ package com.android.launcher3.widgets
 
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 
 import com.android.launcher3.R
 
@@ -39,10 +41,19 @@ class BluetoothToggleWidgetProvider : BaseToggleTileWidgetProvider() {
 
     override fun toggleService(context: Context) {
         val bluetoothAdapter = adapter(context) ?: return
-        if (bluetoothAdapter.isEnabled) {
-            bluetoothAdapter.disable()
-        } else {
-            bluetoothAdapter.enable()
+        try {
+            if (bluetoothAdapter.isEnabled) {
+                bluetoothAdapter.disable()
+            } else {
+                bluetoothAdapter.enable()
+            }
+        } catch (e: SecurityException) {
+            // The launcher does not hold BLUETOOTH_CONNECT, and a widget cannot ask for it.
+            // Open Bluetooth settings so the user can change it there instead.
+            context.startActivity(
+                Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
         }
     }
 
