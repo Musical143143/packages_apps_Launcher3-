@@ -15,6 +15,7 @@
  */
 package com.android.launcher3.widget.custom.builtin
 
+import android.app.Activity
 import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -26,7 +27,6 @@ import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
-import com.android.launcher3.Launcher
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import java.net.HttpURLConnection
 import java.net.URL
@@ -156,7 +156,7 @@ class AlarmWidgetType : CustomWidgetType {
             ).show()
         }
 
-        private fun setSystemAlarm(launcher: Launcher, hour: Int, minute: Int) {
+        private fun setSystemAlarm(launcher: Activity, hour: Int, minute: Int) {
             val intent = Intent(AlarmClock.ACTION_SET_ALARM)
                 .putExtra(AlarmClock.EXTRA_HOUR, hour)
                 .putExtra(AlarmClock.EXTRA_MINUTES, minute)
