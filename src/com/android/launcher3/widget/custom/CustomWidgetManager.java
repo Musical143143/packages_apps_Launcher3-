@@ -44,7 +44,10 @@ import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
 import com.android.launcher3.widget.custom.builtin.ClockWidgetType;
 import com.android.launcher3.widget.custom.builtin.ColourClockStackedWidgetType;
+import com.android.launcher3.widget.custom.builtin.AlarmWidgetType;
 import com.android.launcher3.widget.custom.builtin.ColourClockWidgetType;
+import com.android.launcher3.widget.custom.builtin.EmojiWidgetType;
+import com.android.launcher3.widget.custom.builtin.WeatherWidgetType;
 import com.android.launcher3.widget.custom.builtin.CustomWidgetType;
 import com.android.launcher3.widget.custom.builtin.DateWidgetType;
 import com.android.launcher3.widget.custom.builtin.NoteWidgetType;
@@ -82,7 +85,10 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
             new DateWidgetType(),
             new NoteWidgetType(),
             new ColourClockWidgetType(),
-            new ColourClockStackedWidgetType());
+            new ColourClockStackedWidgetType(),
+            new WeatherWidgetType(),
+            new AlarmWidgetType(),
+            new EmojiWidgetType());
 
     private final Context mContext;
     private final HashMap<ComponentName, CustomWidgetPlugin> mPlugins;
