@@ -164,14 +164,17 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
      * Callback method to inform a plugin it's corresponding widget has been created.
      */
     public void onViewCreated(LauncherAppWidgetHostView view) {
-        CustomAppWidgetProviderInfo info = (CustomAppWidgetProviderInfo) view.getAppWidgetInfo();
-        CustomWidgetType builtIn = mBuiltIns.get(info.provider);
+        // Look widgets up by provider component. The info may be a plain
+        // LauncherAppWidgetProviderInfo (for example when added through accessibility), so it
+        // must not be cast to CustomAppWidgetProviderInfo.
+        ComponentName provider = view.getAppWidgetInfo().provider;
+        CustomWidgetType builtIn = mBuiltIns.get(provider);
         if (builtIn != null) {
             view.addView(builtIn.createContentView(mContext, view), new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             return;
         }
-        CustomWidgetPlugin plugin = mPlugins.get(info.provider);
+        CustomWidgetPlugin plugin = mPlugins.get(provider);
         if (plugin != null) {
             plugin.onViewCreated(view);
         }
