@@ -30,6 +30,7 @@ import android.util.TypedValue;
 
 import androidx.annotation.ColorInt;
 
+import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.icons.GraphicsUtils;
@@ -41,6 +42,13 @@ import com.android.launcher3.views.ActivityContext;
 @SuppressWarnings("NewApi")
 public class Themes {
 
+    /** Preference key for the launcher theme chosen in settings. */
+    public static final String PREF_LAUNCHER_THEME = "pref_launcher_theme";
+    static final String THEME_WALLPAPER = "wallpaper";
+    static final String THEME_SOFT_MATERIAL = "soft_material";
+    static final String THEME_BOLD = "bold";
+    static final String THEME_MONOCHROME = "monochrome";
+
     /** Gets the WallpaperColorHints and then uses those to get the correct activity theme res. */
     public static int getActivityThemeRes(Context context) {
         return getActivityThemeRes(context, WallpaperColorHints.get(context).getHints());
@@ -49,8 +57,25 @@ public class Themes {
     public static int getActivityThemeRes(Context context, int wallpaperColorHints) {
         boolean supportsDarkText = (wallpaperColorHints & HINT_SUPPORTS_DARK_TEXT) != 0;
         boolean isMainColorDark = (wallpaperColorHints & HINT_SUPPORTS_DARK_THEME) != 0;
+        boolean isDark = Utilities.isDarkTheme(context);
 
-        if (Utilities.isDarkTheme(context)) {
+        // A fixed theme chosen in settings overrides the wallpaper-based colors.
+        String fixedTheme = LauncherPrefs.getPrefs(context)
+                .getString(PREF_LAUNCHER_THEME, THEME_WALLPAPER);
+        switch (fixedTheme) {
+            case THEME_SOFT_MATERIAL:
+                return isDark ? R.style.LauncherTheme_SoftMaterial_Dark
+                        : R.style.LauncherTheme_SoftMaterial;
+            case THEME_BOLD:
+                return isDark ? R.style.LauncherTheme_Bold_Dark : R.style.LauncherTheme_Bold;
+            case THEME_MONOCHROME:
+                return isDark ? R.style.LauncherTheme_Monochrome_Dark
+                        : R.style.LauncherTheme_Monochrome;
+            default:
+                break;
+        }
+
+        if (isDark) {
             return supportsDarkText ? R.style.AppTheme_Dark_DarkText
                     : isMainColorDark ? R.style.AppTheme_Dark_DarkMainColor : R.style.AppTheme_Dark;
         } else {

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources>
+    <!--
+      Fixed themes chosen in settings. Each one overrides only the accent, background, floating
+      background and all-apps scrim, and inherits everything else from the base theme. The
+      wallpaper-based themes remain the default.
+    -->
+    <style name="LauncherTheme.SoftMaterial" parent="@style/AppTheme">
+        <item name="android:colorAccent">@color/theme_soft_accent_light</item>
+        <item name="android:colorBackground">@color/theme_soft_background_light</item>
+        <item name="android:colorBackgroundFloating">@color/theme_soft_floating_light</item>
+        <item name="allAppsScrimColor">@color/theme_soft_scrim_light</item>
+    </style>
+
+    <style name="LauncherTheme.SoftMaterial.Dark" parent="@style/AppTheme.Dark">
+        <item name="android:colorAccent">@color/theme_soft_accent_dark</item>
+        <item name="android:colorBackground">@color/theme_soft_background_dark</item>
+        <item name="android:colorBackgroundFloating">@color/theme_soft_floating_dark</item>
+        <item name="allAppsScrimColor">@color/theme_soft_scrim_dark</item>
+    </style>
+
+    <style name="LauncherTheme.Bold" parent="@style/AppTheme">
+        <item name="android:colorAccent">@color/theme_bold_accent_light</item>
+        <item name="android:colorBackground">@color/theme_bold_background_light</item>
+        <item name="android:colorBackgroundFloating">@color/theme_bold_floating_light</item>
+        <item name="allAppsScrimColor">@color/theme_bold_scrim_light</item>
+    </style>
+
+    <style name="LauncherTheme.Bold.Dark" parent="@style/AppTheme.Dark">
+        <item name="android:colorAccent">@color/theme_bold_accent_dark</item>
+        <item name="android:colorBackground">@color/theme_bold_background_dark</item>
+        <item name="android:colorBackgroundFloating">@color/theme_bold_floating_dark</item>
+        <item name="allAppsScrimColor">@color/theme_bold_scrim_dark</item>
+    </style>
+
+    <style name="LauncherTheme.Monochrome" parent="@style/AppTheme">
+        <item name="android:colorAccent">@color/theme_mono_accent_light</item>
+        <item name="android:colorBackground">@color/theme_mono_background_light</item>
+        <item name="android:colorBackgroundFloating">@color/theme_mono_floating_light</item>
+        <item name="allAppsScrimColor">@color/theme_mono_scrim_light</item>
+    </style>
+
+    <style name="LauncherTheme.Monochrome.Dark" parent="@style/AppTheme.Dark">
+        <item name="android:colorAccent">@color/theme_mono_accent_dark</item>
+        <item name="android:colorBackground">@color/theme_mono_background_dark</item>
+        <item name="android:colorBackgroundFloating">@color/theme_mono_floating_dark</item>
+        <item name="allAppsScrimColor">@color/theme_mono_scrim_dark</item>
+    </style>
+</resources>

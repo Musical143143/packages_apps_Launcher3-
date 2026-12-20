@@ -29,6 +29,16 @@
             android:targetClass="com.android.launcher3.settings.SettingsIcons" />
     </Preference>
 
+    <ListPreference
+        android:key="pref_launcher_theme"
+        android:title="@string/launcher_theme_title"
+        android:summary="%s"
+        android:entries="@array/launcher_theme_entries"
+        android:entryValues="@array/launcher_theme_values"
+        android:defaultValue="wallpaper"
+        android:persistent="true"
+        launcher:iconSpaceReserved="false" />
+
     <Preference
         android:key="home_screen"
         android:title="@string/home_category_title"
