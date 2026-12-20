@@ -34,6 +34,15 @@ object WidgetConfigStore {
         prefs(context).edit().putString(entryKey(itemId, key), value).apply()
     }
 
+    /** Removes every setting stored for one placed item. Called when the item is deleted. */
+    fun clear(context: Context, itemId: Int) {
+        val prefs = prefs(context)
+        val prefix = "$itemId:"
+        val editor = prefs.edit()
+        prefs.all.keys.filter { it.startsWith(prefix) }.forEach { editor.remove(it) }
+        editor.apply()
+    }
+
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 

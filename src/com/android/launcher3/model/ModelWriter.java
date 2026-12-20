@@ -48,6 +48,7 @@ import com.android.launcher3.util.Executors;
 import com.android.launcher3.util.ItemInfoMatcher;
 import com.android.launcher3.util.LooperExecutor;
 import com.android.launcher3.widget.LauncherWidgetHolder;
+import com.android.launcher3.widget.custom.builtin.WidgetConfigStore;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -376,6 +377,10 @@ public class ModelWriter {
             for (ItemInfo item : items) {
                 mModel.getModelDbController().delete(itemIdMatch(item.id), null);
                 deleteFolderCover(item);
+                if (item instanceof LauncherAppWidgetInfo
+                        && ((LauncherAppWidgetInfo) item).isCustomWidget()) {
+                    WidgetConfigStore.INSTANCE.clear(mContext, item.id);
+                }
             }
             mBgDataModel.removeItem(mContext, items, mOwner);
             verifier.verifyModel();
