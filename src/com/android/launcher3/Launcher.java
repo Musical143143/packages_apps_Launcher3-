@@ -448,6 +448,9 @@ public class Launcher extends StatefulActivity<LauncherState>
 
     protected WallpaperThemeManager mWallpaperThemeManager;
 
+    /** The launcher theme this activity was created with, to detect a change in settings. */
+    private String mAppliedLauncherTheme;
+
     private boolean mIsTopResumedActivity;
 
     // QuickSpace
@@ -1281,6 +1284,18 @@ public class Launcher extends StatefulActivity<LauncherState>
         InteractionBoost.request(500);
         TraceHelper.INSTANCE.beginSection(ON_RESUME_EVT);
         super.onResume();
+
+        // Apply a launcher theme changed in settings. The theme is read when the activity is
+        // created, so the activity is recreated once the new value is seen.
+        String launcherTheme = LauncherPrefs.getPrefs(this)
+                .getString(Themes.PREF_LAUNCHER_THEME, "wallpaper");
+        if (mAppliedLauncherTheme == null) {
+            mAppliedLauncherTheme = launcherTheme;
+        } else if (!mAppliedLauncherTheme.equals(launcherTheme)) {
+            TraceHelper.INSTANCE.endSection();
+            recreate();
+            return;
+        }
 
         if (mQuickSpace != null) {
             mQuickSpace.onResume();
