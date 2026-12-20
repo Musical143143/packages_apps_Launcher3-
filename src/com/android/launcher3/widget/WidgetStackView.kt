@@ -624,27 +624,39 @@ class WidgetStackView @JvmOverloads constructor(
             scroll
         }
         val vertical = isVerticalSwipe
+        val density = resources.displayMetrics.density
+        val peekPx = DECK_PEEK_DP * density
 
         for (i in childViews.indices) {
             val child = childViews[i]
-            val pageOffset = (i * extent) - effectiveScroll
+            // Position in pages relative to the top card: 0 is on top, positive values are
+            // cards waiting behind it, negative values are cards swiped away.
+            val position = (i * extent - effectiveScroll) / extent
+            val waiting = position > 0f
+            val depth = if (waiting) min(position, DECK_MAX_DEPTH) else 0f
+
+            // Cards waiting behind the top card peek out from its edge, shrinking as they
+            // recede. The top card follows the finger and fades out as it is swiped away.
+            val offset = if (waiting) depth * peekPx else position * extent
+            val scale = if (waiting) DECK_TOP_SCALE - DECK_SCALE_STEP * depth else DECK_TOP_SCALE
+            val alpha = if (waiting) 1f else (1f - abs(position)).coerceIn(0f, 1f)
+
             if (vertical) {
                 child.translationX = 0f
-                child.translationY = pageOffset
+                child.translationY = offset
             } else {
                 child.translationY = 0f
-                child.translationX = pageOffset
+                child.translationX = offset
             }
+            child.scaleX = scale
+            child.scaleY = scale
+            child.alpha = alpha
+            // Draw the top card above the cards behind it, and the nearest waiting card above
+            // the ones further back.
+            child.translationZ = if (waiting) -depth else 0f
 
-            if (abs(pageOffset) < extent) {
+            if (position > -1f && position < DECK_MAX_DEPTH + 1f) {
                 child.visibility = VISIBLE
-                val progress = abs(pageOffset) / extent
-                // Subtle scale and alpha for depth and physical realism
-                val scale = 1f - 0.04f * progress
-                val alpha = 1f - 0.15f * progress
-                child.scaleX = scale
-                child.scaleY = scale
-                child.alpha = alpha
             } else {
                 child.visibility = INVISIBLE
                 child.alpha = 0f
@@ -1009,6 +1021,13 @@ class WidgetStackView @JvmOverloads constructor(
         private const val PAGE_INDICATOR_DIM_DELAY_MS = 1_000L
         private const val PAGE_INDICATOR_SHOW_DURATION_MS = 120L
         private const val PAGE_INDICATOR_FADE_DURATION_MS = 220L
+
+        // HyperOS-style card deck: the top card is slightly smaller than the stack so the
+        // cards waiting behind it have room to peek out from its edge.
+        private const val DECK_TOP_SCALE = 0.92f
+        private const val DECK_SCALE_STEP = 0.03f
+        private const val DECK_PEEK_DP = 6f
+        private const val DECK_MAX_DEPTH = 2f
 
         @JvmStatic
         fun inflate(
