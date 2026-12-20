@@ -26,6 +26,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.os.Parcel;
 import android.os.Process;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -40,6 +42,9 @@ import com.android.launcher3.util.PluginManagerWrapper;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
+import com.android.launcher3.widget.custom.builtin.ClockWidgetType;
+import com.android.launcher3.widget.custom.builtin.CustomWidgetType;
+import com.android.launcher3.widget.custom.builtin.DateWidgetType;
 import com.android.systemui.plugins.CustomWidgetPlugin;
 import com.android.systemui.plugins.PluginListener;
 
@@ -63,8 +68,19 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
 
     private static final String TAG = "CustomWidgetManager";
     private static final String PLUGIN_PKG = "android";
+    private static final String BUILT_IN_CLS_PREFIX = "builtin.";
+
+    /**
+     * Widgets implemented in the launcher. They are registered before any plugin, so their
+     * position in {@link #mCustomWidgets} (and so their widget id) is stable across launches.
+     */
+    private static final List<CustomWidgetType> BUILT_IN_TYPES = List.of(
+            new ClockWidgetType(),
+            new DateWidgetType());
+
     private final Context mContext;
     private final HashMap<ComponentName, CustomWidgetPlugin> mPlugins;
+    private final HashMap<ComponentName, CustomWidgetType> mBuiltIns;
     private final List<CustomAppWidgetProviderInfo> mCustomWidgets;
     private final List<Runnable> mWidgetRefreshCallbacks = new CopyOnWriteArrayList<>();
     private final @NonNull AppWidgetManager mAppWidgetManager;
@@ -83,7 +99,16 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
         mContext = context;
         mAppWidgetManager = widgetManager;
         mPlugins = new HashMap<>();
+        mBuiltIns = new HashMap<>();
         mCustomWidgets = new ArrayList<>();
+
+        for (CustomWidgetType type : BUILT_IN_TYPES) {
+            ComponentName cn = new ComponentName(PLUGIN_PKG,
+                    CLS_CUSTOM_WIDGET_PREFIX + BUILT_IN_CLS_PREFIX + type.getId());
+            mBuiltIns.put(cn, type);
+            mCustomWidgets.add(CustomAppWidgetProviderInfo.createBuiltIn(cn, type.getLabel(),
+                    type.getSpanX(), type.getSpanY(), type.getMinSpanX(), type.getMinSpanY()));
+        }
 
         pluginManager.addPluginListener(this, CustomWidgetPlugin.class, true);
         tracker.addCloseable(() -> pluginManager.removePluginListener(this));
@@ -127,6 +152,12 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
      */
     public void onViewCreated(LauncherAppWidgetHostView view) {
         CustomAppWidgetProviderInfo info = (CustomAppWidgetProviderInfo) view.getAppWidgetInfo();
+        CustomWidgetType builtIn = mBuiltIns.get(info.provider);
+        if (builtIn != null) {
+            view.addView(builtIn.createContentView(mContext), new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            return;
+        }
         CustomWidgetPlugin plugin = mPlugins.get(info.provider);
         if (plugin != null) {
             plugin.onViewCreated(view);

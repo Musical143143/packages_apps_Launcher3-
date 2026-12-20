@@ -56,6 +56,24 @@ public class CustomAppWidgetProviderInfo extends LauncherAppWidgetProviderInfo
     @VisibleForTesting
     CustomAppWidgetProviderInfo() {}
 
+    /**
+     * Creates the provider info for a widget implemented inside the launcher, without a
+     * plugin or an installed AppWidget provider behind it.
+     */
+    public static CustomAppWidgetProviderInfo createBuiltIn(ComponentName provider, String label,
+            int spanX, int spanY, int minSpanX, int minSpanY) {
+        CustomAppWidgetProviderInfo info = new CustomAppWidgetProviderInfo();
+        info.provider = provider;
+        info.label = label;
+        info.initialLayout = 0;
+        info.resizeMode = RESIZE_BOTH;
+        info.spanX = spanX;
+        info.spanY = spanY;
+        info.minSpanX = minSpanX;
+        info.minSpanY = minSpanY;
+        return info;
+    }
+
     @Override
     public void initSpans(Context context, InvariantDeviceProfile idp) {
         mIsMinSizeFulfilled = Math.min(spanX, minSpanX) <= idp.numColumns
