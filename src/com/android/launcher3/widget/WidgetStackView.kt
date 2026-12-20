@@ -972,7 +972,7 @@ class WidgetStackView @JvmOverloads constructor(
         }
 
         override fun onDraw(canvas: Canvas) {
-            if (!canvas.isHardwareAccelerated || !blur.isEnabled) return
+            if (!canvas.isHardwareAccelerated || !blur.isEnabled()) return
             blur.draw(canvas, 0, 0, width, height, 0f, 255)
         }
     }
