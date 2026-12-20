@@ -33,7 +33,7 @@ object ReminderStore {
     private const val EXPIRED_GRACE_MS = 60_000L
     const val MISSED_WINDOW_MS = 5 * 60_000L
 
-    const val MAX_PRESETS = 5
+    const val MAX_PRESETS = 8
 
     fun defaultPresets(context: Context): List<ReminderPreset> = listOf(
         ReminderPreset(

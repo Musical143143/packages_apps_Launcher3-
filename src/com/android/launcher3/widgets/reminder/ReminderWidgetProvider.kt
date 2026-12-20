@@ -68,12 +68,17 @@ class ReminderWidgetProvider : AppWidgetProvider() {
         private const val LARGE_MIN_HEIGHT_DP = 210
         private const val TALL_MIN_HEIGHT_DP = 265
 
+        private const val PRESETS_PER_ROW = 4
+
         private val PRESET_SLOT_IDS = intArrayOf(
             R.id.preset_slot_0,
             R.id.preset_slot_1,
             R.id.preset_slot_2,
             R.id.preset_slot_3,
             R.id.preset_slot_4,
+            R.id.preset_slot_5,
+            R.id.preset_slot_6,
+            R.id.preset_slot_7,
         )
 
         private val ROW_CONTAINER_IDS = intArrayOf(
@@ -173,31 +178,53 @@ class ReminderWidgetProvider : AppWidgetProvider() {
             rv.setOnClickPendingIntent(R.id.reminder_more_count, openInputIntent)
             rv.setOnClickPendingIntent(R.id.reminder_compact_next, openInputIntent)
 
+            // Row A holds the first half of presets; row B (medium+ heights only) holds the rest.
+            val showSecondPresetRow =
+                presets.size > PRESETS_PER_ROW && !isCompact && currentHeightDp >= MEDIUM_MIN_HEIGHT_DP
+            val rowACount = when {
+                showSecondPresetRow -> (presets.size + 1) / 2
+                else -> minOf(presets.size, PRESETS_PER_ROW)
+            }
+            // Pairs of (slot view id, preset index), so every visible chip gets a unique request code.
+            val placements = ArrayList<Pair<Int, Int>>()
+            for (k in 0 until rowACount) placements.add(PRESET_SLOT_IDS[k] to k)
+            if (showSecondPresetRow) {
+                for (k in rowACount until minOf(presets.size, rowACount + PRESETS_PER_ROW)) {
+                    placements.add(PRESET_SLOT_IDS[PRESETS_PER_ROW + (k - rowACount)] to k)
+                }
+            }
+
             if (presets.isEmpty()) {
                 rv.setViewVisibility(R.id.reminder_preset_row, View.GONE)
+                rv.setViewVisibility(R.id.reminder_preset_row_2, View.GONE)
             } else {
                 rv.setViewVisibility(R.id.reminder_preset_row, View.VISIBLE)
-                for (i in PRESET_SLOT_IDS.indices) {
-                    if (i < presets.size) {
-                        val preset = presets[i]
-                        rv.setViewVisibility(PRESET_SLOT_IDS[i], View.VISIBLE)
+                rv.setViewVisibility(
+                    R.id.reminder_preset_row_2,
+                    if (showSecondPresetRow) View.VISIBLE else View.GONE,
+                )
+                for (slotId in PRESET_SLOT_IDS) {
+                    val placement = placements.firstOrNull { it.first == slotId }
+                    if (placement != null) {
+                        val preset = presets[placement.second]
+                        rv.setViewVisibility(slotId, View.VISIBLE)
                         val label = if (isNarrow && presets.size >= 4) {
                             preset.shortChipLabel()
                         } else {
                             preset.chipLabel
                         }
-                        rv.setTextViewText(PRESET_SLOT_IDS[i], label)
+                        rv.setTextViewText(slotId, label)
                         bindPresetChip(
                             context = context,
                             rv = rv,
-                            viewId = PRESET_SLOT_IDS[i],
-                            requestCode = 101 + i,
-                            slotIndex = i,
+                            viewId = slotId,
+                            requestCode = 101 + placement.second,
+                            slotIndex = placement.second,
                             durationMs = preset.durationMs,
                             label = preset.alarmLabel,
                         )
                     } else {
-                        rv.setViewVisibility(PRESET_SLOT_IDS[i], View.GONE)
+                        rv.setViewVisibility(slotId, View.GONE)
                     }
                 }
             }
