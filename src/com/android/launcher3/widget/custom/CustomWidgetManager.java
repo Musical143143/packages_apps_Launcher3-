@@ -170,6 +170,9 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
         ComponentName provider = view.getAppWidgetInfo().provider;
         CustomWidgetType builtIn = mBuiltIns.get(provider);
         if (builtIn != null) {
+            // Remove the host's default placeholder (the empty-widget icon), which would
+            // otherwise cover the built-in content.
+            view.removeAllViews();
             view.addView(builtIn.createContentView(mContext, view), new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             return;
