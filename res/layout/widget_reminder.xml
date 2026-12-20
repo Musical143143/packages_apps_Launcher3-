@@ -18,10 +18,13 @@
         android:orientation="horizontal">
 
         <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/widget_reminder_icon_bg"
             android:contentDescription="@string/reminder_widget_label"
-            android:src="@drawable/ic_reminder_bell" />
+            android:padding="6dp"
+            android:src="@drawable/ic_reminder_bell"
+            android:tint="@color/reminder_tonal_text" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -31,7 +34,7 @@
             android:singleLine="true"
             android:text="@string/reminder_widget_label"
             android:textColor="@color/reminder_text_primary"
-            android:textSize="14sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/reminder_count_badge"
@@ -119,7 +122,7 @@
         <TextView
             android:id="@+id/preset_slot_0"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="34dp"
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
@@ -131,13 +134,13 @@
             android:paddingEnd="4dp"
             android:singleLine="true"
             android:text="@string/reminder_preset_5m"
-            android:textColor="@color/reminder_text_primary"
+            android:textColor="@color/reminder_tonal_text"
             android:textSize="11.5sp" />
 
         <TextView
             android:id="@+id/preset_slot_1"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="34dp"
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
@@ -149,13 +152,13 @@
             android:paddingEnd="4dp"
             android:singleLine="true"
             android:text="@string/reminder_preset_5m"
-            android:textColor="@color/reminder_text_primary"
+            android:textColor="@color/reminder_tonal_text"
             android:textSize="11.5sp" />
 
         <TextView
             android:id="@+id/preset_slot_2"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="34dp"
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
@@ -167,13 +170,13 @@
             android:paddingEnd="4dp"
             android:singleLine="true"
             android:text="@string/reminder_preset_5m"
-            android:textColor="@color/reminder_text_primary"
+            android:textColor="@color/reminder_tonal_text"
             android:textSize="11.5sp" />
 
         <TextView
             android:id="@+id/preset_slot_3"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="34dp"
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
@@ -185,7 +188,7 @@
             android:paddingEnd="4dp"
             android:singleLine="true"
             android:text="@string/reminder_preset_5m"
-            android:textColor="@color/reminder_text_primary"
+            android:textColor="@color/reminder_tonal_text"
             android:textSize="11.5sp" />
     </LinearLayout>
 
@@ -202,7 +205,7 @@
         <TextView
             android:id="@+id/preset_slot_4"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="34dp"
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
@@ -214,13 +217,13 @@
             android:paddingEnd="4dp"
             android:singleLine="true"
             android:text="@string/reminder_preset_5m"
-            android:textColor="@color/reminder_text_primary"
+            android:textColor="@color/reminder_tonal_text"
             android:textSize="11.5sp" />
 
         <TextView
             android:id="@+id/preset_slot_5"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="34dp"
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
@@ -232,13 +235,13 @@
             android:paddingEnd="4dp"
             android:singleLine="true"
             android:text="@string/reminder_preset_5m"
-            android:textColor="@color/reminder_text_primary"
+            android:textColor="@color/reminder_tonal_text"
             android:textSize="11.5sp" />
 
         <TextView
             android:id="@+id/preset_slot_6"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="34dp"
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
@@ -250,13 +253,13 @@
             android:paddingEnd="4dp"
             android:singleLine="true"
             android:text="@string/reminder_preset_5m"
-            android:textColor="@color/reminder_text_primary"
+            android:textColor="@color/reminder_tonal_text"
             android:textSize="11.5sp" />
 
         <TextView
             android:id="@+id/preset_slot_7"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="34dp"
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
@@ -268,7 +271,7 @@
             android:paddingEnd="4dp"
             android:singleLine="true"
             android:text="@string/reminder_preset_5m"
-            android:textColor="@color/reminder_text_primary"
+            android:textColor="@color/reminder_tonal_text"
             android:textSize="11.5sp" />
     </LinearLayout>
 
