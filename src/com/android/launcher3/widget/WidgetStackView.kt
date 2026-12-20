@@ -642,6 +642,7 @@ class WidgetStackView @JvmOverloads constructor(
         val vertical = isVerticalSwipe
         val density = resources.displayMetrics.density
         val peekPx = DECK_PEEK_DP * density
+        val fanStepPx = FAN_STEP_DP * density
 
         for (i in childViews.indices) {
             val child = childViews[i]
@@ -657,11 +658,12 @@ class WidgetStackView @JvmOverloads constructor(
             val deckScale = if (waiting) DECK_TOP_SCALE - DECK_SCALE_STEP * depth else DECK_TOP_SCALE
             val deckAlpha = if (waiting) 1f else (1f - abs(position)).coerceIn(0f, 1f)
 
-            // Fanned layout (shown while swiping): every card sits in a vertical column,
-            // overlapping its neighbour, with cards behind the top one slightly translucent.
-            val fanOffset = position * extent * FAN_SPACING
-            val fanScale = DECK_TOP_SCALE
-            val fanAlpha = if (position > 0f) FAN_BEHIND_ALPHA else (1f - abs(position)).coerceIn(0f, 1f)
+            // Fanned layout (shown while swiping): the cards waiting behind the top one spread
+            // into a short, neat column, each a fixed step further out and slightly smaller. The
+            // top card keeps following the finger, and nothing is pushed off the stack's edge.
+            val fanOffset = if (waiting) depth * fanStepPx else position * extent
+            val fanScale = DECK_TOP_SCALE - DECK_SCALE_STEP * depth
+            val fanAlpha = if (waiting) FAN_BEHIND_ALPHA else (1f - abs(position)).coerceIn(0f, 1f)
 
             val t = fanProgress
             val offset = deckOffset + (fanOffset - deckOffset) * t
@@ -1201,8 +1203,8 @@ class WidgetStackView @JvmOverloads constructor(
         private const val DECK_PEEK_DP = 6f
         private const val DECK_MAX_DEPTH = 2f
 
-        // Swipe state: cards fan into a column, overlapping, and the home screen blurs behind.
-        private const val FAN_SPACING = 0.55f
+        // Swipe state: cards fan into a short column, overlapping, and the home screen blurs behind.
+        private const val FAN_STEP_DP = 10f
         private const val FAN_BEHIND_ALPHA = 0.85f
         private const val FAN_DURATION_MS = 220L
         private const val FAN_BLUR_DP = 12f
