@@ -66,7 +66,7 @@ class NoteWidgetType : CustomWidgetType {
         /** Opens a dialog with the note text and saves whatever the user enters. */
         private fun editNote() {
             val itemId = itemId() ?: return
-            val launcher = Launcher.getLauncher(context) ?: return
+            val launcher = findActivity(context) ?: return
             val input = EditText(launcher).apply {
                 setText(WidgetConfigStore.getString(context, itemId, KEY_TEXT, ""))
                 setSelection(text.length)

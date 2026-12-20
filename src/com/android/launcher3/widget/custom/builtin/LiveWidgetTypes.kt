@@ -140,7 +140,7 @@ class AlarmWidgetType : CustomWidgetType {
 
         private fun pickTime() {
             val itemId = itemIdOf(host) ?: return
-            val launcher = Launcher.getLauncher(context) ?: return
+            val launcher = findActivity(context) ?: return
             val (hour, minute) = savedTime() ?: (7 to 0)
             TimePickerDialog(
                 launcher,
@@ -220,7 +220,7 @@ class WeatherWidgetType : CustomWidgetType {
 
         private fun editLocation() {
             val itemId = itemIdOf(host) ?: return
-            val launcher = Launcher.getLauncher(context) ?: return
+            val launcher = findActivity(context) ?: return
             val input = EditText(launcher).apply {
                 hint = "Latitude,longitude (e.g. 28.61,77.21)"
                 setText(WidgetConfigStore.getString(context, itemId, KEY_WEATHER_LOCATION, ""))
