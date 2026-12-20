@@ -2409,6 +2409,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         stackInfo.spanY = spanY;
         stackInfo.minSpanX = spanX;
         stackInfo.minSpanY = spanY;
+        // New stacks swipe vertically by default; existing stacks keep their saved orientation.
+        stackInfo.setVerticalSwipe(true);
 
         mLauncher.getModelWriter().addItemToDatabase(stackInfo, container, screenId, cellX, cellY);
 
@@ -2522,6 +2524,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         stackInfo.spanY = spanY;
         stackInfo.minSpanX = spanX;
         stackInfo.minSpanY = spanY;
+        // New stacks swipe vertically by default; existing stacks keep their saved orientation.
+        stackInfo.setVerticalSwipe(true);
 
         mLauncher.getModelWriter().addItemToDatabase(stackInfo, container, screenId, cellX, cellY);
 
