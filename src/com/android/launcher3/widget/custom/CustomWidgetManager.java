@@ -119,6 +119,7 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
                     CLS_CUSTOM_WIDGET_PREFIX + BUILT_IN_CLS_PREFIX + type.getId());
             mBuiltIns.put(cn, type);
             mCustomWidgets.add(CustomAppWidgetProviderInfo.createBuiltIn(cn, type.getLabel(),
+                    context.getApplicationInfo(),
                     type.getSpanX(), type.getSpanY(), type.getMinSpanX(), type.getMinSpanY()));
         }
 

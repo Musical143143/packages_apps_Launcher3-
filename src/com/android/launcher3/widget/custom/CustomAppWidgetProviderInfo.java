@@ -18,6 +18,8 @@ package com.android.launcher3.widget.custom;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -61,10 +63,17 @@ public class CustomAppWidgetProviderInfo extends LauncherAppWidgetProviderInfo
      * plugin or an installed AppWidget provider behind it.
      */
     public static CustomAppWidgetProviderInfo createBuiltIn(ComponentName provider, String label,
-            int spanX, int spanY, int minSpanX, int minSpanY) {
+            ApplicationInfo appInfo, int spanX, int spanY, int minSpanX, int minSpanY) {
         CustomAppWidgetProviderInfo info = new CustomAppWidgetProviderInfo();
         info.provider = provider;
         info.label = label;
+        // AppWidgetProviderInfo.getProfile() reads providerInfo.applicationInfo, so a built-in
+        // must point at the launcher's own application, or the picker crashes when loading.
+        ActivityInfo activityInfo = new ActivityInfo();
+        activityInfo.applicationInfo = appInfo;
+        activityInfo.packageName = appInfo.packageName;
+        activityInfo.name = provider.getClassName();
+        info.providerInfo = activityInfo;
         info.initialLayout = 0;
         info.resizeMode = RESIZE_BOTH;
         info.spanX = spanX;
