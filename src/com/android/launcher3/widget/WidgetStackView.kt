@@ -32,6 +32,8 @@ import android.graphics.Shader
 import android.os.Build
 import android.os.Bundle
 import android.util.AttributeSet
+import android.view.CrossWindowBlurListeners
+import com.android.axion.blur.ui.view.AxViewBackdropBlur
 import android.view.MotionEvent
 import android.view.HapticFeedbackConstants
 import android.view.VelocityTracker
@@ -91,6 +93,7 @@ class WidgetStackView @JvmOverloads constructor(
     private var fanTarget = 0f
     private var fanAnimator: ValueAnimator? = null
     private var blurredViews: List<View> = emptyList()
+    private var wallpaperBlur: WallpaperBlurOverlay? = null
     private var snapAnimator: ValueAnimator? = null
     private var itemInflater: ItemInflater<*>? = null
     private val activityContext: ActivityContext = ActivityContext.lookupContext(context)
@@ -889,6 +892,7 @@ class WidgetStackView @JvmOverloads constructor(
             duration = FAN_DURATION_MS
             addUpdateListener {
                 fanProgress = it.animatedValue as Float
+                wallpaperBlur?.alpha = fanProgress
                 updateViewsForScroll(currentScroll)
             }
             addListener(object : AnimatorListenerAdapter() {
@@ -901,7 +905,7 @@ class WidgetStackView @JvmOverloads constructor(
     }
 
     private fun setBackgroundBlurred(blurred: Boolean) {
-        if (blurred == blurredViews.isNotEmpty()) return
+        if (blurred == (wallpaperBlur != null)) return
         if (blurred) {
             blurredViews = collectBlurTargets()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -909,11 +913,67 @@ class WidgetStackView @JvmOverloads constructor(
                 val effect = RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
                 blurredViews.forEach { it.setRenderEffect(effect) }
             }
+            // Blur the wallpaper behind the home screen. It sits below the workspace, so the
+            // stack and the icons above it are not affected by this overlay.
+            val overlay = WallpaperBlurOverlay(context)
+            Launcher.getLauncher(context).dragLayer.addView(overlay, 0)
+            wallpaperBlur = overlay
         } else {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 blurredViews.forEach { it.setRenderEffect(null) }
             }
             blurredViews = emptyList()
+            wallpaperBlur?.let { (it.parent as? ViewGroup)?.removeView(it) }
+            wallpaperBlur = null
+        }
+    }
+
+    /** Blurs the wallpaper behind the home screen; its alpha follows the fan animation. */
+    private inner class WallpaperBlurOverlay(context: Context) : View(context) {
+        private val blur = AxViewBackdropBlur(this, false).apply {
+            setBlurRadiusPx(FAN_BLUR_DP * resources.displayMetrics.density)
+            setOnInvalidationListener { invalidate() }
+        }
+
+        init {
+            alpha = 0f
+        }
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            blur.onAttachedToWindow()
+            updateBlurEnabled()
+        }
+
+        override fun onDetachedFromWindow() {
+            blur.setEnabled(false)
+            blur.onDetachedFromWindow()
+            super.onDetachedFromWindow()
+        }
+
+        override fun onVisibilityAggregated(isVisible: Boolean) {
+            super.onVisibilityAggregated(isVisible)
+            blur.onVisibilityAggregated(isVisible)
+        }
+
+        override fun onWindowVisibilityChanged(visibility: Int) {
+            super.onWindowVisibilityChanged(visibility)
+            updateBlurEnabled()
+        }
+
+        private fun updateBlurEnabled() {
+            blur.setEnabled(
+                isAttachedToWindow &&
+                    isHardwareAccelerated &&
+                    windowVisibility == View.VISIBLE &&
+                    CrossWindowBlurListeners.getInstance().isCrossWindowBlurEnabled() &&
+                    blur.resolveBlurRadiusPx(FAN_BLUR_DP * resources.displayMetrics.density) > 0f
+            )
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            if (!canvas.isHardwareAccelerated || !blur.isEnabled) return
+            blur.draw(canvas, 0, 0, width, height, 0f, 255)
         }
     }
 
@@ -927,18 +987,26 @@ class WidgetStackView @JvmOverloads constructor(
         launcher.hotseat?.let { targets += it }
         val workspace = launcher.workspace
         for (i in 0 until workspace.childCount) {
-            val page = workspace.getChildAt(i) as? ViewGroup ?: continue
-            if (!page.containsView(this)) {
-                targets += page
-                continue
-            }
-            for (j in 0 until page.childCount) {
-                val child = page.getChildAt(j)
-                val holdsStack = (child as? ViewGroup)?.containsView(this) == true
-                if (!holdsStack) targets += child
-            }
+            collectOffPathViews(workspace.getChildAt(i), targets)
         }
         return targets
+    }
+
+    /**
+     * Adds every view that is not the stack or one of its ancestors. Ancestors are recursed
+     * into, so icons and widgets on the same page as the stack blur too, while the stack and
+     * the containers that hold it stay sharp.
+     */
+    private fun collectOffPathViews(view: View, out: MutableList<View>) {
+        if (view === this) return
+        val group = view as? ViewGroup
+        if (group == null || !group.containsView(this)) {
+            out += view
+            return
+        }
+        for (j in 0 until group.childCount) {
+            collectOffPathViews(group.getChildAt(j), out)
+        }
     }
 
     private fun ViewGroup.containsView(view: View): Boolean {
