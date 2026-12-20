@@ -15,10 +15,13 @@
  */
 package com.android.launcher3.widget.custom.builtin
 
+import android.app.AlertDialog
 import android.content.Context
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.TextView
+import com.android.launcher3.Launcher
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 
 /**
@@ -48,12 +51,36 @@ class NoteWidgetType : CustomWidgetType {
             gravity = Gravity.TOP or Gravity.START
             textSize = 16f
             setPadding(24, 24, 24, 24)
+            contentDescription = "Note. Tap to edit."
+            setOnClickListener { editNote() }
         }
 
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
-            val itemId = (host.tag as? LauncherAppWidgetInfo)?.id ?: return
+            val itemId = itemId() ?: return
             text = WidgetConfigStore.getString(context, itemId, KEY_TEXT, DEFAULT_TEXT)
+        }
+
+        private fun itemId(): Int? = (host.tag as? LauncherAppWidgetInfo)?.id
+
+        /** Opens a dialog with the note text and saves whatever the user enters. */
+        private fun editNote() {
+            val itemId = itemId() ?: return
+            val launcher = Launcher.getLauncher(context) ?: return
+            val input = EditText(launcher).apply {
+                setText(WidgetConfigStore.getString(context, itemId, KEY_TEXT, ""))
+                setSelection(text.length)
+            }
+            AlertDialog.Builder(launcher)
+                .setTitle("Edit note")
+                .setView(input)
+                .setPositiveButton("Save") { _, _ ->
+                    val newText = input.text.toString()
+                    WidgetConfigStore.putString(context, itemId, KEY_TEXT, newText)
+                    text = newText.ifEmpty { DEFAULT_TEXT }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
     }
 }
