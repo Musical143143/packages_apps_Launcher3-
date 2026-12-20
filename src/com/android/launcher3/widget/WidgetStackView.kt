@@ -27,6 +27,9 @@ import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
 import android.os.Bundle
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -82,6 +85,12 @@ class WidgetStackView @JvmOverloads constructor(
     private var downX = 0f
     private var downY = 0f
     private var isSwiping = false
+
+    // 0 = cards in the deck, 1 = cards fanned into a column while swiping.
+    private var fanProgress = 0f
+    private var fanTarget = 0f
+    private var fanAnimator: ValueAnimator? = null
+    private var blurredViews: List<View> = emptyList()
     private var snapAnimator: ValueAnimator? = null
     private var itemInflater: ItemInflater<*>? = null
     private val activityContext: ActivityContext = ActivityContext.lookupContext(context)
@@ -544,6 +553,10 @@ class WidgetStackView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
+        fanAnimator?.cancel()
+        fanTarget = 0f
+        fanProgress = 0f
+        setBackgroundBlurred(false)
         snapAnimator?.cancel()
         removeCallbacks(dimPageIndicator)
         pageIndicatorFadeAnimator?.cancel()
@@ -635,11 +648,22 @@ class WidgetStackView @JvmOverloads constructor(
             val waiting = position > 0f
             val depth = if (waiting) min(position, DECK_MAX_DEPTH) else 0f
 
-            // Cards waiting behind the top card peek out from its edge, shrinking as they
-            // recede. The top card follows the finger and fades out as it is swiped away.
-            val offset = if (waiting) depth * peekPx else position * extent
-            val scale = if (waiting) DECK_TOP_SCALE - DECK_SCALE_STEP * depth else DECK_TOP_SCALE
-            val alpha = if (waiting) 1f else (1f - abs(position)).coerceIn(0f, 1f)
+            // Deck layout: cards waiting behind the top card peek out from its edge, shrinking
+            // as they recede. The top card follows the finger and fades as it is swiped away.
+            val deckOffset = if (waiting) depth * peekPx else position * extent
+            val deckScale = if (waiting) DECK_TOP_SCALE - DECK_SCALE_STEP * depth else DECK_TOP_SCALE
+            val deckAlpha = if (waiting) 1f else (1f - abs(position)).coerceIn(0f, 1f)
+
+            // Fanned layout (shown while swiping): every card sits in a vertical column,
+            // overlapping its neighbour, with cards behind the top one slightly translucent.
+            val fanOffset = position * extent * FAN_SPACING
+            val fanScale = DECK_TOP_SCALE
+            val fanAlpha = if (position > 0f) FAN_BEHIND_ALPHA else (1f - abs(position)).coerceIn(0f, 1f)
+
+            val t = fanProgress
+            val offset = deckOffset + (fanOffset - deckOffset) * t
+            val scale = deckScale + (fanScale - deckScale) * t
+            val alpha = deckAlpha + (fanAlpha - deckAlpha) * t
 
             if (vertical) {
                 child.translationX = 0f
@@ -753,6 +777,7 @@ class WidgetStackView @JvmOverloads constructor(
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                setFanned(false)
                 isSwiping = false
             }
         }
@@ -795,6 +820,7 @@ class WidgetStackView @JvmOverloads constructor(
                     }
                 }
                 if (isSwiping) {
+                    setFanned(true)
                     val delta = lastTouchPos - pos
                     lastTouchPos = pos
                     val extent = pageExtent()
@@ -833,17 +859,95 @@ class WidgetStackView @JvmOverloads constructor(
                         performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     }
                     snapToPage(targetPage, animated = true, velocity = velocity)
+                    setFanned(false)
                     isSwiping = false
                     velocityTracker?.recycle()
                     velocityTracker = null
                     return true
                 }
+                setFanned(false)
                 isSwiping = false
                 velocityTracker?.recycle()
                 velocityTracker = null
             }
         }
         return super.onTouchEvent(ev)
+    }
+
+    /**
+     * Fans the cards into a column (and blurs the rest of the home screen) while the user is
+     * swiping through the stack, and folds them back into the deck when the swipe ends.
+     */
+    private fun setFanned(fanned: Boolean) {
+        val target = if (fanned) 1f else 0f
+        // Called on every move event while swiping; only react when the target changes.
+        if (fanTarget == target) return
+        fanTarget = target
+        fanAnimator?.cancel()
+        setBackgroundBlurred(fanned)
+        fanAnimator = ValueAnimator.ofFloat(fanProgress, target).apply {
+            duration = FAN_DURATION_MS
+            addUpdateListener {
+                fanProgress = it.animatedValue as Float
+                updateViewsForScroll(currentScroll)
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (fanAnimator === animation) fanAnimator = null
+                }
+            })
+            start()
+        }
+    }
+
+    private fun setBackgroundBlurred(blurred: Boolean) {
+        if (blurred == blurredViews.isNotEmpty()) return
+        if (blurred) {
+            blurredViews = collectBlurTargets()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val radius = FAN_BLUR_DP * resources.displayMetrics.density
+                val effect = RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
+                blurredViews.forEach { it.setRenderEffect(effect) }
+            }
+        } else {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                blurredViews.forEach { it.setRenderEffect(null) }
+            }
+            blurredViews = emptyList()
+        }
+    }
+
+    /**
+     * Views that make up the rest of the home screen: the hotseat and every workspace page,
+     * excluding the stack itself and the cells on its page that are its ancestors.
+     */
+    private fun collectBlurTargets(): List<View> {
+        val launcher = Launcher.getLauncher(context)
+        val targets = mutableListOf<View>()
+        launcher.hotseat?.let { targets += it }
+        val workspace = launcher.workspace
+        for (i in 0 until workspace.childCount) {
+            val page = workspace.getChildAt(i) as? ViewGroup ?: continue
+            if (!page.containsView(this)) {
+                targets += page
+                continue
+            }
+            for (j in 0 until page.childCount) {
+                val child = page.getChildAt(j)
+                val holdsStack = (child as? ViewGroup)?.containsView(this) == true
+                if (!holdsStack) targets += child
+            }
+        }
+        return targets
+    }
+
+    private fun ViewGroup.containsView(view: View): Boolean {
+        var current: View? = view
+        while (current != null) {
+            if (current === this) return true
+            current = current.parent as? View
+        }
+        return false
     }
 
     fun snapToPage(targetPage: Int, animated: Boolean = true, velocity: Float = 0f) {
@@ -1028,6 +1132,12 @@ class WidgetStackView @JvmOverloads constructor(
         private const val DECK_SCALE_STEP = 0.03f
         private const val DECK_PEEK_DP = 6f
         private const val DECK_MAX_DEPTH = 2f
+
+        // Swipe state: cards fan into a column, overlapping, and the home screen blurs behind.
+        private const val FAN_SPACING = 0.55f
+        private const val FAN_BEHIND_ALPHA = 0.85f
+        private const val FAN_DURATION_MS = 220L
+        private const val FAN_BLUR_DP = 12f
 
         @JvmStatic
         fun inflate(
