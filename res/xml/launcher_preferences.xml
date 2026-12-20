@@ -39,6 +39,21 @@
         android:persistent="true"
         launcher:iconSpaceReserved="false" />
 
+    <ListPreference
+        android:key="pref_stack_animation"
+        android:title="@string/stack_animation_title"
+        android:summary="%s"
+        android:entries="@array/stack_animation_entries"
+        android:entryValues="@array/stack_animation_values"
+        android:defaultValue="fluid"
+        android:persistent="true"
+        launcher:iconSpaceReserved="false" />
+
+    <com.android.launcher3.settings.StackAnimationPreference
+        android:key="pref_stack_animation_preview"
+        android:selectable="false"
+        launcher:iconSpaceReserved="false" />
+
     <Preference
         android:key="home_screen"
         android:title="@string/home_category_title"

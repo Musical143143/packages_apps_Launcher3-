@@ -630,6 +630,8 @@ class WidgetStackView @JvmOverloads constructor(
         updateViewsForScroll(currentScroll)
     }
 
+    private val stackTransform = StackTransform()
+
     private fun updateViewsForScroll(scroll: Float) {
         val extent = pageExtent()
         if (extent <= 0f) return
@@ -641,48 +643,40 @@ class WidgetStackView @JvmOverloads constructor(
         }
         val vertical = isVerticalSwipe
         val density = resources.displayMetrics.density
-        val peekPx = DECK_PEEK_DP * density
-        val fanStepPx = FAN_STEP_DP * density
 
+        val style = StackAnimationStyle.current(context)
         for (i in childViews.indices) {
             val child = childViews[i]
             // Position in pages relative to the top card: 0 is on top, positive values are
             // cards waiting behind it, negative values are cards swiped away.
             val position = (i * extent - effectiveScroll) / extent
             val waiting = position > 0f
-            val depth = if (waiting) min(position, DECK_MAX_DEPTH) else 0f
-
-            // Deck layout: cards waiting behind the top card peek out from its edge, shrinking
-            // as they recede. The top card follows the finger and fades as it is swiped away.
-            val deckOffset = if (waiting) depth * peekPx else position * extent
-            val deckScale = if (waiting) DECK_TOP_SCALE - DECK_SCALE_STEP * depth else DECK_TOP_SCALE
-            val deckAlpha = if (waiting) 1f else (1f - abs(position)).coerceIn(0f, 1f)
-
-            // Fanned layout (shown while swiping): the cards waiting behind the top one spread
-            // into a short, neat column, each a fixed step further out and slightly smaller. The
-            // top card keeps following the finger, and nothing is pushed off the stack's edge.
-            val fanOffset = if (waiting) depth * fanStepPx else position * extent
-            val fanScale = DECK_TOP_SCALE - DECK_SCALE_STEP * depth
-            val fanAlpha = if (waiting) FAN_BEHIND_ALPHA else (1f - abs(position)).coerceIn(0f, 1f)
-
-            val t = fanProgress
-            val offset = deckOffset + (fanOffset - deckOffset) * t
-            val scale = deckScale + (fanScale - deckScale) * t
-            val alpha = deckAlpha + (fanAlpha - deckAlpha) * t
-
+            StackMotion.compute(style, position, extent, density, fanProgress, vertical, stackTransform)
+            val t = stackTransform
             if (vertical) {
                 child.translationX = 0f
-                child.translationY = offset
+                child.translationY = t.offset
             } else {
                 child.translationY = 0f
-                child.translationX = offset
+                child.translationX = t.offset
             }
-            child.scaleX = scale
-            child.scaleY = scale
-            child.alpha = alpha
+            child.scaleX = t.scale
+            child.scaleY = t.scale
+            child.alpha = t.alpha
+            child.rotationX = t.rotationX
+            child.rotationY = t.rotationY
+            child.rotation = t.rotationZ
+            child.cameraDistance = density * 8000f
+            if (t.pivotAtCorner) {
+                child.pivotX = child.width.toFloat()
+                child.pivotY = 0f
+            } else {
+                child.pivotX = child.width / 2f
+                child.pivotY = child.height / 2f
+            }
             // Draw the top card above the cards behind it, and the nearest waiting card above
             // the ones further back.
-            child.translationZ = if (waiting) -depth else 0f
+            child.translationZ = if (waiting) -min(position, DECK_MAX_DEPTH) else 0f
 
             if (position > -1f && position < DECK_MAX_DEPTH + 1f) {
                 child.visibility = VISIBLE
@@ -1060,11 +1054,11 @@ class WidgetStackView @JvmOverloads constructor(
 
         // Apple / One UI fluid spring-like deceleration curve:
         // High initial responsiveness, zero jarring bounce, smooth settling
-        val fluidInterpolator = PathInterpolator(0.16f, 1f, 0.3f, 1f)
+        val motionInterpolator = StackAnimationStyle.current(context).interpolator
 
         snapAnimator = ValueAnimator.ofFloat(startScroll, targetScroll).apply {
             duration = durationMs
-            interpolator = fluidInterpolator
+            interpolator = motionInterpolator
             var isCancelled = false
             addUpdateListener { anim ->
                 currentScroll = anim.animatedValue as Float
@@ -1198,14 +1192,14 @@ class WidgetStackView @JvmOverloads constructor(
 
         // HyperOS-style card deck: the top card is slightly smaller than the stack so the
         // cards waiting behind it have room to peek out from its edge.
-        private const val DECK_TOP_SCALE = 0.92f
-        private const val DECK_SCALE_STEP = 0.03f
-        private const val DECK_PEEK_DP = 6f
-        private const val DECK_MAX_DEPTH = 2f
+        const val DECK_TOP_SCALE = 0.92f
+        const val DECK_SCALE_STEP = 0.04f
+        const val DECK_PEEK_DP = 10f
+        const val DECK_MAX_DEPTH = 2f
 
         // Swipe state: cards fan into a short column, overlapping, and the home screen blurs behind.
-        private const val FAN_STEP_DP = 10f
-        private const val FAN_BEHIND_ALPHA = 0.85f
+        const val FAN_STEP_DP = 10f
+        const val FAN_BEHIND_ALPHA = 0.85f
         private const val FAN_DURATION_MS = 220L
         private const val FAN_BLUR_DP = 12f
 
